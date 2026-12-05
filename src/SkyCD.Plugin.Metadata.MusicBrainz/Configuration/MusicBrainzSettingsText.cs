@@ -1,4 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using SkyCD.Plugin.Metadata.MusicBrainz.Exceptions;
 
 namespace SkyCD.Plugin.Metadata.MusicBrainz.Configuration;
 
@@ -12,21 +16,68 @@ internal static class MusicBrainzSettingsText
     public const string NetworkUse = Prefix + "NetworkUse";
     public const string Dependency = Prefix + "Dependency";
 
-    public static IReadOnlyDictionary<string, string> Catalogs { get; } = new Dictionary<string, string>
+    private const string ResourcePrefix = "SkyCD.Plugin.Metadata.MusicBrainz.Configuration.";
+
+    public static IReadOnlySet<string> GetSupportedCultures() =>
+        new SortedSet<string>(AvailableCultures().Keys, StringComparer.OrdinalIgnoreCase);
+
+    public static string? GetCatalog(string cultureName)
     {
-        ["en"] = """
-            ui.Heading: MusicBrainz music lookups
-            ui.ApplicableMedia: This plugin matches cataloged music files. It reads the audio metadata that the Audio metadata plugin captured during the scan and asks MusicBrainz for the matching recording.
-            ui.RequiredMetadata: A lookup needs the MusicBrainz recording ID captured by the Audio plugin, or both the track title and the artist. Items scanned without that metadata are skipped and no request is sent.
-            ui.NetworkUse: Only the recording ID, or the track title and artist, leaves this computer, and only to musicbrainz.org. Requests are limited to one per second, and nothing is sent until a description pass requests online metadata.
-            ui.Dependency: The Audio metadata plugin must be installed and enabled. SkyCD keeps this plugin disabled while the Audio plugin is missing or disabled, so MusicBrainz always runs after audio metadata has been scanned.
-            """,
-        ["lt"] = """
-            ui.Heading: „MusicBrainz“ muzikos paieška
-            ui.ApplicableMedia: Šis papildinys sutapatina kataloge esančius muzikos failus. Jis naudoja garso metaduomenis, kuriuos skenuojant užfiksavo garso metaduomenų papildinys, ir „MusicBrainz“ svetainėje ieško atitinkančio įrašo.
-            ui.RequiredMetadata: Paieškai reikia garso papildinio užfiksuoto „MusicBrainz“ įrašo ID arba kūrinio pavadinimo ir atlikėjo. Elementai, nuskaityti be šių metaduomenų, praleidžiami ir užklausa nesiunčiama.
-            ui.NetworkUse: Iš šio kompiuterio išsiunčiamas tik įrašo ID arba kūrinio pavadinimas ir atlikėjas, ir tik į musicbrainz.org. Užklausų dažnis ribojamas iki vienos per sekundę, o duomenys nesiunčiami tol, kol aprašymo generavimas nepaprašo internetinių metaduomenų.
-            ui.Dependency: Turi būti įdiegtas ir įjungtas garso metaduomenų papildinys. „SkyCD“ laiko šį papildinį išjungtą, kol garso papildinio nėra arba jis išjungtas, todėl „MusicBrainz“ visada veikia po to, kai nuskaityti garso metaduomenys.
-            """
-    };
+        ArgumentException.ThrowIfNullOrWhiteSpace(cultureName);
+        var wanted = CultureInfo.GetCultureInfo(cultureName.Trim()).Name;
+        return AvailableCultures().TryGetValue(wanted, out var resourceName)
+            ? ReadCatalog(wanted, resourceName)
+            : null;
+    }
+
+    public static IReadOnlyDictionary<string, string> Catalogs
+    {
+        get
+        {
+            var catalogs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var culture in AvailableCultures().Keys)
+            {
+                catalogs[culture] = GetCatalog(culture)
+                    ?? throw new MusicBrainzLocalizationException($"embedded catalog '{culture}' is missing");
+            }
+
+            return catalogs;
+        }
+    }
+
+    private static SortedDictionary<string, string> AvailableCultures()
+    {
+        var cultures = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in typeof(MusicBrainzSettingsText).Assembly.GetManifestResourceNames())
+        {
+            if (!name.StartsWith(ResourcePrefix, StringComparison.Ordinal)
+                || !name.EndsWith(".yaml", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            // The final dash separates the culture (including an optional region) from the catalog group.
+            var fileName = name[ResourcePrefix.Length..^".yaml".Length];
+            var separator = fileName.LastIndexOf('-');
+            var candidate = separator < 0 ? fileName : fileName[..separator];
+            try
+            {
+                cultures[CultureInfo.GetCultureInfo(candidate).Name] = name;
+            }
+            catch (CultureNotFoundException)
+            {
+                // Not a culture catalog; leave it for its own owner.
+            }
+        }
+
+        return cultures;
+    }
+
+    private static string ReadCatalog(string cultureName, string resourceName)
+    {
+        using var stream = typeof(MusicBrainzSettingsText).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new MusicBrainzLocalizationException($"embedded catalog '{cultureName}' is missing");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
 }
