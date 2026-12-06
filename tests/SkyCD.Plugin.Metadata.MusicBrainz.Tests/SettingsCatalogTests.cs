@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using SkyCD.Plugin.Metadata.MusicBrainz.Configuration;
+using SkyCD.SDK.Localization;
 using Xunit;
 using YamlDotNet.Serialization;
 
@@ -13,48 +14,48 @@ public sealed class SettingsCatalogTests
     [Fact]
     public void SupportedCulturesAreEnglishAndLithuanian()
     {
-        Assert.Equivalent(new[] { "en", "lt" }, new MusicBrainzMetadataPlugin().GetSupportedCultures());
+        Assert.Equivalent(new[] { "en", "lt" }, RegisteredCatalog().GetSupportedCultures());
     }
 
     [Fact]
     public void CatalogServesOnlyTheRequestedLanguage()
     {
-        var plugin = new MusicBrainzMetadataPlugin();
+        var catalogs = RegisteredCatalog();
 
-        Assert.Contains("MusicBrainz music lookups", plugin.GetCatalog("en"));
-        Assert.DoesNotContain("muzikos paieška", plugin.GetCatalog("en"));
-        Assert.Contains("muzikos paieška", plugin.GetCatalog("lt"));
+        Assert.Contains("MusicBrainz music lookups", catalogs.GetCatalog("en"));
+        Assert.DoesNotContain("muzikos paieška", catalogs.GetCatalog("en"));
+        Assert.Contains("muzikos paieška", catalogs.GetCatalog("lt"));
     }
 
     [Fact]
     public void UnknownCultureReturnsNullSoTheHostFallsBackToEnglish()
     {
-        Assert.Null(new MusicBrainzMetadataPlugin().GetCatalog("fr"));
+        Assert.Null(RegisteredCatalog().GetCatalog("fr"));
     }
 
     [Fact]
     public void BlankCultureIsRejected()
     {
-        Assert.Throws<ArgumentException>(() => new MusicBrainzMetadataPlugin().GetCatalog(" "));
+        Assert.Throws<ArgumentException>(() => RegisteredCatalog().GetCatalog(" "));
     }
 
     [Fact]
     public void CatalogsMatchTheEmbeddedDocuments()
     {
-        var plugin = new MusicBrainzMetadataPlugin();
-        var catalogs = plugin.GetTranslations();
+        var catalogs = RegisteredCatalog();
+        var translations = new MusicBrainzMetadataPlugin().GetTranslations();
 
-        Assert.Equivalent(new[] { "en", "lt" }, catalogs.Keys);
-        Assert.Equal(plugin.GetCatalog("en"), catalogs["en"]);
-        Assert.Equal(plugin.GetCatalog("lt"), catalogs["lt"]);
+        Assert.Equivalent(new[] { "en", "lt" }, translations.Keys);
+        Assert.Equal(catalogs.GetCatalog("en"), translations["en"]);
+        Assert.Equal(catalogs.GetCatalog("lt"), translations["lt"]);
     }
 
     [Fact]
     public void CatalogsParseToIdenticalFlatKeySets()
     {
-        var plugin = new MusicBrainzMetadataPlugin();
-        var english = Parse(plugin.GetCatalog("en")!);
-        var lithuanian = Parse(plugin.GetCatalog("lt")!);
+        var catalogs = RegisteredCatalog();
+        var english = Parse(catalogs.GetCatalog("en")!);
+        var lithuanian = Parse(catalogs.GetCatalog("lt")!);
 
         Assert.Equivalent(english.Keys, lithuanian.Keys);
         Assert.All(english.Values, value => Assert.NotNull(value));
@@ -63,7 +64,7 @@ public sealed class SettingsCatalogTests
     [Fact]
     public void EnglishCatalogCoversEverySettingsKey()
     {
-        var english = Parse(new MusicBrainzMetadataPlugin().GetCatalog("en")!);
+        var english = Parse(RegisteredCatalog().GetCatalog("en")!);
         const string scope = "plugins.skycd.metadata-musicbrainz.";
         var fields = typeof(MusicBrainzSettingsText).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field.IsLiteral)
@@ -75,6 +76,21 @@ public sealed class SettingsCatalogTests
             Assert.StartsWith(scope, key);
             Assert.True(english.ContainsKey(key[scope.Length..]), $"Missing key: {key}");
         }
+    }
+
+    private static EmbeddedTranslationCatalog RegisteredCatalog()
+    {
+        var plugin = new MusicBrainzMetadataPlugin();
+        var registry = new RecordingRegistry();
+        plugin.InitializeTranslationRegistry(registry);
+        return Assert.IsType<EmbeddedTranslationCatalog>(registry.Registered);
+    }
+
+    private sealed class RecordingRegistry : ITranslationRegistry
+    {
+        public EmbeddedTranslationCatalog? Registered { get; private set; }
+
+        public void RegisterCatalog(EmbeddedTranslationCatalog catalog) => Registered = catalog;
     }
 
     private static Dictionary<string, string?> Parse(string yaml) =>
