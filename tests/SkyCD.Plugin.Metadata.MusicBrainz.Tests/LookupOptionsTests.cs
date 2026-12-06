@@ -20,7 +20,7 @@ public sealed class LookupOptionsTests
     {
         var capability = new MusicBrainzMetadataPlugin();
 
-        await AssertPageAsync(capability, "plugins.skycd.metadata-musicbrainz", MusicBrainzSettingsText.Catalogs);
+        await AssertPageAsync(capability, "plugins.metadata.musicbrainz", capability.GetTranslations());
     }
 
     private static async Task AssertPageAsync(IPluginConfigurationCapability capability, string localizationNamespace,

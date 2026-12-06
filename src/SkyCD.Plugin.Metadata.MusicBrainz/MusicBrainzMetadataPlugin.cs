@@ -16,7 +16,7 @@ using SkyCD.SDK.Localization;
 namespace SkyCD.Plugin.Metadata.MusicBrainz;
 
 public sealed class MusicBrainzMetadataPlugin : IOnlineMetadataSourceCapability, IPluginConfigurationCapability,
-    ILocalizationPluginCapability
+    ILocalizationPluginCapability, ITranslationRegistryConsumer
 {
     private const string Id = "musicbrainz";
     private static readonly IWebFetcher DefaultFetcher = new RateLimitedWebFetcher(new HttpWebFetcher());
@@ -31,7 +31,15 @@ public sealed class MusicBrainzMetadataPlugin : IOnlineMetadataSourceCapability,
     public IReadOnlyList<string> KnownHosts => ["musicbrainz.org"];
     public IReadOnlyList<PluginConfigurationDescriptor> Configurations => [new(Id, DisplayName)];
 
-    public IReadOnlyDictionary<string, string> GetTranslations() => MusicBrainzSettingsText.Catalogs;
+    private static readonly EmbeddedTranslationCatalog Catalogs =
+        new(typeof(MusicBrainzMetadataPlugin).Assembly, "SkyCD.Plugin.Metadata.MusicBrainz.Translations.");
+
+    /// <inheritdoc />
+    public void InitializeTranslationRegistry(ITranslationRegistry registry) =>
+        registry.RegisterCatalog(Catalogs);
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, string> GetTranslations() => Catalogs.GetTranslations();
 
     public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,
         CancellationToken cancellationToken = default)
