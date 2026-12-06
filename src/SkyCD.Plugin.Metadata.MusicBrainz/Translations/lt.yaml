@@ -1,5 +1,7 @@
-ui.Heading: „MusicBrainz“ muzikos paieška
-ui.ApplicableMedia: Šis papildinys sutapatina kataloge esančius muzikos failus. Jis naudoja garso metaduomenis, kuriuos skenuojant užfiksavo garso metaduomenų papildinys, ir „MusicBrainz“ svetainėje ieško atitinkančio įrašo.
-ui.RequiredMetadata: Paieškai reikia garso papildinio užfiksuoto „MusicBrainz“ įrašo ID arba kūrinio pavadinimo ir atlikėjo. Elementai, nuskaityti be šių metaduomenų, praleidžiami ir užklausa nesiunčiama.
-ui.NetworkUse: Iš šio kompiuterio išsiunčiamas tik įrašo ID arba kūrinio pavadinimas ir atlikėjas, ir tik į musicbrainz.org. Užklausų dažnis ribojamas iki vienos per sekundę, o duomenys nesiunčiami tol, kol aprašymo generavimas nepaprašo internetinių metaduomenų.
-ui.Dependency: Turi būti įdiegtas ir įjungtas garso metaduomenų papildinys. „SkyCD“ laiko šį papildinį išjungtą, kol garso papildinio nėra arba jis išjungtas, todėl „MusicBrainz“ visada veikia po to, kai nuskaityti garso metaduomenys.
+window:
+  options:
+    heading: „MusicBrainz“ muzikos paieška
+    applicable_media: Šis papildinys sutapatina kataloge esančius muzikos failus. Jis naudoja garso metaduomenis, kuriuos skenuojant užfiksavo garso metaduomenų papildinys, ir „MusicBrainz“ svetainėje ieško atitinkančio įrašo.
+    required_metadata: Paieškai reikia garso papildinio užfiksuoto „MusicBrainz“ įrašo ID arba kūrinio pavadinimo ir atlikėjo. Elementai, nuskaityti be šių metaduomenų, praleidžiami ir užklausa nesiunčiama.
+    network_use: Iš šio kompiuterio išsiunčiamas tik įrašo ID arba kūrinio pavadinimas ir atlikėjas, ir tik į musicbrainz.org. Užklausų dažnis ribojamas iki vienos per sekundę, o duomenys nesiunčiami tol, kol aprašymo generavimas nepaprašo internetinių metaduomenų.
+    dependency: Turi būti įdiegtas ir įjungtas garso metaduomenų papildinys. „SkyCD“ laiko šį papildinį išjungtą, kol garso papildinio nėra arba jis išjungtas, todėl „MusicBrainz“ visada veikia po to, kai nuskaityti garso metaduomenys.

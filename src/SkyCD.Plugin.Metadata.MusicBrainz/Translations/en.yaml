@@ -1,5 +1,7 @@
-ui.Heading: MusicBrainz music lookups
-ui.ApplicableMedia: This plugin matches cataloged music files. It reads the audio metadata that the Audio metadata plugin captured during the scan and asks MusicBrainz for the matching recording.
-ui.RequiredMetadata: A lookup needs the MusicBrainz recording ID captured by the Audio plugin, or both the track title and the artist. Items scanned without that metadata are skipped and no request is sent.
-ui.NetworkUse: Only the recording ID, or the track title and artist, leaves this computer, and only to musicbrainz.org. Requests are limited to one per second, and nothing is sent until a description pass requests online metadata.
-ui.Dependency: The Audio metadata plugin must be installed and enabled. SkyCD keeps this plugin disabled while the Audio plugin is missing or disabled, so MusicBrainz always runs after audio metadata has been scanned.
+window:
+  options:
+    heading: MusicBrainz music lookups
+    applicable_media: This plugin matches cataloged music files. It reads the audio metadata that the Audio metadata plugin captured during the scan and asks MusicBrainz for the matching recording.
+    required_metadata: A lookup needs the MusicBrainz recording ID captured by the Audio plugin, or both the track title and the artist. Items scanned without that metadata are skipped and no request is sent.
+    network_use: Only the recording ID, or the track title and artist, leaves this computer, and only to musicbrainz.org. Requests are limited to one per second, and nothing is sent until a description pass requests online metadata.
+    dependency: The Audio metadata plugin must be installed and enabled. SkyCD keeps this plugin disabled while the Audio plugin is missing or disabled, so MusicBrainz always runs after audio metadata has been scanned.
