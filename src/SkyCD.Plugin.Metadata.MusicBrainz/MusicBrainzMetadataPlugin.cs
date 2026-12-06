@@ -31,13 +31,17 @@ public sealed class MusicBrainzMetadataPlugin : IOnlineMetadataSourceCapability,
     public IReadOnlyList<string> KnownHosts => ["musicbrainz.org"];
     public IReadOnlyList<PluginConfigurationDescriptor> Configurations => [new(Id, DisplayName)];
 
-    public IReadOnlyDictionary<string, string> GetTranslations() => MusicBrainzSettingsText.Catalogs;
+    private static readonly EmbeddedTranslationCatalog Catalogs =
+        new(typeof(MusicBrainzMetadataPlugin).Assembly, "SkyCD.Plugin.Metadata.MusicBrainz.Translations.");
 
-    /// <summary>Cultures with an embedded catalog. Implements the SDK#38 contract once released.</summary>
-    public IReadOnlySet<string> GetSupportedCultures() => MusicBrainzSettingsText.GetSupportedCultures();
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, string> GetTranslations() => Catalogs.GetTranslations();
 
-    /// <summary>One embedded YAML catalog, or null so the host falls back to English.</summary>
-    public string? GetCatalog(string cultureName) => MusicBrainzSettingsText.GetCatalog(cultureName);
+    /// <inheritdoc />
+    public IReadOnlySet<string> GetSupportedCultures() => Catalogs.GetSupportedCultures();
+
+    /// <inheritdoc />
+    public string? GetCatalog(string cultureName) => Catalogs.GetCatalog(cultureName);
 
     public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,
         CancellationToken cancellationToken = default)
