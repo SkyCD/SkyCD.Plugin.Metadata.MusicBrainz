@@ -23,7 +23,7 @@ internal sealed class MusicBrainzSettingsView : StackPanel
     {
         var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
         if (styleClass is not null) text.Classes.Add(styleClass);
-        text.Bind(TextBlock.TextProperty, TranslateExtension.CreateBinding(key));
+        text.Bind(TextBlock.TextProperty, TranslateExtension.CreateBinding(MusicBrainzSettingsText.Namespace, key));
         return text;
     }
 }
