@@ -1,5 +1,5 @@
 window:
-  general:
+  options:
     heading: „MusicBrainz“ muzikos paieška
     applicable_media: Šis papildinys sutapatina kataloge esančius muzikos failus. Jis naudoja garso metaduomenis, kuriuos skenuojant užfiksavo garso metaduomenų papildinys, ir „MusicBrainz“ svetainėje ieško atitinkančio įrašo.
     required_metadata: Paieškai reikia garso papildinio užfiksuoto „MusicBrainz“ įrašo ID arba kūrinio pavadinimo ir atlikėjo. Elementai, nuskaityti be šių metaduomenų, praleidžiami ir užklausa nesiunčiama.

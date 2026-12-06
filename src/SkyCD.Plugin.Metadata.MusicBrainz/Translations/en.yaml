@@ -1,5 +1,5 @@
 window:
-  general:
+  options:
     heading: MusicBrainz music lookups
     applicable_media: This plugin matches cataloged music files. It reads the audio metadata that the Audio metadata plugin captured during the scan and asks MusicBrainz for the matching recording.
     required_metadata: A lookup needs the MusicBrainz recording ID captured by the Audio plugin, or both the track title and the artist. Items scanned without that metadata are skipped and no request is sent.
