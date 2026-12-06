@@ -103,8 +103,8 @@ public sealed class MusicBrainzMetadataPluginTests
             Assert.Single(PluginAssemblyMetadata.Inspect(typeof(MusicBrainzMetadataPlugin).Assembly).CapabilityTypes)));
 
         Assert.Equal(["musicbrainz"], plugin.Configurations.Select(static page => page.ConfigurationId));
-        Assert.Contains("ui.NetworkUse", plugin.GetTranslations()["en"]);
-        Assert.Contains("ui.NetworkUse", plugin.GetTranslations()["lt"]);
+        Assert.Contains("window.general.networkUse", plugin.GetTranslations()["en"]);
+        Assert.Contains("window.general.networkUse", plugin.GetTranslations()["lt"]);
         Assert.IsAssignableFrom<ILocalizationPluginCapability>(plugin);
     }
 
