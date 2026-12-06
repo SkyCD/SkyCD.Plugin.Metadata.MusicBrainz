@@ -65,7 +65,7 @@ public sealed class SettingsCatalogTests
     public void EnglishCatalogCoversEverySettingsKey()
     {
         var english = Parse(RegisteredCatalog().GetCatalog("en")!);
-        const string scope = "plugins.metadata.musicbrainz.";
+        Assert.Equal("plugins.metadata.musicbrainz", MusicBrainzSettingsText.Namespace);
         var fields = typeof(MusicBrainzSettingsText).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field.IsLiteral)
             .Select(field => (string)field.GetRawConstantValue()!);
@@ -73,8 +73,8 @@ public sealed class SettingsCatalogTests
         Assert.NotEmpty(fields);
         foreach (var key in fields)
         {
-            Assert.StartsWith(scope, key);
-            Assert.True(english.ContainsKey(key[scope.Length..]), $"Missing key: {key}");
+            Assert.DoesNotContain(MusicBrainzSettingsText.Namespace, key);
+            Assert.True(english.ContainsKey(key), $"Missing key: {key}");
         }
     }
 
