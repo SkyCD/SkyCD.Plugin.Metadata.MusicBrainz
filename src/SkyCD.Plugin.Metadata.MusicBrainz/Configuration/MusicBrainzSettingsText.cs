@@ -2,7 +2,7 @@ namespace SkyCD.Plugin.Metadata.MusicBrainz.Configuration;
 
 internal static class MusicBrainzSettingsText
 {
-    private const string Prefix = "plugins.skycd.metadata-musicbrainz.ui.";
+    private const string Prefix = "plugins.metadata.musicbrainz.ui.";
 
     public const string Heading = Prefix + "Heading";
     public const string ApplicableMedia = Prefix + "ApplicableMedia";
