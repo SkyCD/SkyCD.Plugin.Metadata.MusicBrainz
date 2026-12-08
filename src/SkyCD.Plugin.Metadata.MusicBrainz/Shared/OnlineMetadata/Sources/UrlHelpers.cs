@@ -10,7 +10,7 @@ internal static class UrlHelpers
     /// <summary>True when <paramref name="url"/> is an absolute http(s) URL whose host ends with any given domain.</summary>
     public static bool MatchesHost(string? url, params string[] domains)
     {
-        if (!MetadataRequest.IsAbsoluteHttpUrl(url)) return false;
+        if (!MetadataTarget.IsAbsoluteHttpUrl(url)) return false;
         var host = new Uri(url!, UriKind.Absolute).Host;
         return domains.Any(domain =>
             host.Equals(domain, StringComparison.OrdinalIgnoreCase)
