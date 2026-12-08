@@ -8,9 +8,9 @@ using SkyCD.Plugin.Metadata.MusicBrainz.Configuration;
 using SkyCD.Plugin.Metadata.MusicBrainz.Views;
 using SkyCD.Plugin.OnlineMetadata.Models;
 using SkyCD.Plugin.OnlineMetadata.Parsing;
-using SkyCD.Plugin.OnlineMetadata.Sources;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Localization;
 
 namespace SkyCD.Plugin.Metadata.MusicBrainz;
@@ -19,12 +19,11 @@ public sealed class MusicBrainzMetadataPlugin : IOnlineMetadataSourceCapability,
     ILocalizationPluginCapability, ITranslationRegistryConsumer
 {
     private const string Id = "musicbrainz";
-    private static readonly IWebFetcher DefaultFetcher = new RateLimitedWebFetcher(new HttpWebFetcher());
-    private readonly IWebFetcher fetcher;
+    private static readonly TimeSpan MinimumRequestInterval = TimeSpan.FromSeconds(1);
+    private readonly IHttpClient http;
 
-    public MusicBrainzMetadataPlugin() : this(DefaultFetcher) { }
-
-    internal MusicBrainzMetadataPlugin(IWebFetcher fetcher) => this.fetcher = fetcher;
+    public MusicBrainzMetadataPlugin(IHttpClient http) =>
+        this.http = http ?? throw new ArgumentNullException(nameof(http));
 
     public string SourceId => Id;
     public string DisplayName => "MusicBrainz";
@@ -78,7 +77,8 @@ public sealed class MusicBrainzMetadataPlugin : IOnlineMetadataSourceCapability,
                 ? $"https://musicbrainz.org/ws/2/recording/{id:D}?inc=artist-credits&fmt=json"
                 : $"https://musicbrainz.org/ws/2/recording?query={Uri.EscapeDataString(
                     $"recording:{Quoted(query.Title!)} AND artist:{Quoted(query.Creator!)}")}&limit=25&fmt=json";
-            using var json = JsonDocument.Parse(await fetcher.GetStringAsync(url, cancellationToken).ConfigureAwait(false));
+            using var json = JsonDocument.Parse(await http.GetStringAsync(new Uri(url), cancellationToken,
+                MinimumRequestInterval).ConfigureAwait(false));
             var candidates = hasId
                 ? new[] { json.RootElement }.Where(row => Guid.TryParse(LookupJson.Text(row, "id"), out var found) && found == id)
                 : LookupJson.CompleteResults(json.RootElement, "count", "recordings")

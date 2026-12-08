@@ -43,7 +43,7 @@ public sealed class SettingsCatalogTests
     public void CatalogsMatchTheEmbeddedDocuments()
     {
         var catalogs = RegisteredCatalog();
-        var translations = new MusicBrainzMetadataPlugin().GetTranslations();
+        var translations = new MusicBrainzMetadataPlugin(new StubHttpClient()).GetTranslations();
 
         Assert.Equivalent(new[] { "en", "lt" }, translations.Keys);
         Assert.Equal(catalogs.GetCatalog("en"), translations["en"]);
@@ -80,7 +80,7 @@ public sealed class SettingsCatalogTests
 
     private static EmbeddedTranslationCatalog RegisteredCatalog()
     {
-        var plugin = new MusicBrainzMetadataPlugin();
+        var plugin = new MusicBrainzMetadataPlugin(new StubHttpClient());
         var registry = new RecordingRegistry();
         plugin.InitializeTranslationRegistry(registry);
         return Assert.IsType<EmbeddedTranslationCatalog>(registry.Registered);

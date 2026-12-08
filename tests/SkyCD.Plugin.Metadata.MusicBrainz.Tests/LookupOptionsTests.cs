@@ -18,7 +18,7 @@ public sealed class LookupOptionsTests
     [AvaloniaFact]
     public async Task MusicBrainzPageExplainsMediaMetadataNetworkAndDependency()
     {
-        var capability = new MusicBrainzMetadataPlugin();
+        var capability = new MusicBrainzMetadataPlugin(new StubHttpClient());
 
         await AssertPageAsync(capability, "plugins.metadata.musicbrainz", capability.GetTranslations());
     }
