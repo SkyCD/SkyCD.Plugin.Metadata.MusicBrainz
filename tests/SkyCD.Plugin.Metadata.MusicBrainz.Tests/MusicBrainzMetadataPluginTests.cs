@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Lifecycle;
 using SkyCD.SDK.Localization;
 using SkyCD.Testing;
@@ -17,7 +18,7 @@ public sealed class MusicBrainzMetadataPluginTests
     [Fact]
     public async Task UsesTheRecordingIdWhenTheAudioScanCapturedIt()
     {
-        var fetcher = new StubFetcher("""
+        var fetcher = new StubHttpClient("""
             {"id":"0ce981c5-d332-43d9-91d5-9e3d6d1c9411","title":"Song","artist-credit":[{"name":"Artist"}]}
             """);
         var provider = new MusicBrainzMetadataPlugin(fetcher);
@@ -28,6 +29,7 @@ public sealed class MusicBrainzMetadataPluginTests
         Assert.True(result.Succeeded);
         Assert.Contains("/ws/2/recording/0ce981c5-d332-43d9-91d5-9e3d6d1c9411?inc=artist-credits",
             Assert.Single(fetcher.Requested));
+        Assert.Equal(TimeSpan.FromSeconds(1), fetcher.MinimumRequestInterval);
         Assert.Equal("Song", result.Facts["Title"]);
         Assert.Equal("0ce981c5-d332-43d9-91d5-9e3d6d1c9411", result.Facts["MusicBrainzRecordingId"]);
     }
@@ -35,7 +37,7 @@ public sealed class MusicBrainzMetadataPluginTests
     [Fact]
     public async Task MusicBrainzUsesTheNestedArtistNameWhenTheCreditHasNoName()
     {
-        var provider = new MusicBrainzMetadataPlugin(new StubFetcher("""
+        var provider = new MusicBrainzMetadataPlugin(new StubHttpClient("""
             {"count":1,"recordings":[
               {"id":"0ce981c5-d332-43d9-91d5-9e3d6d1c9411","title":"Song","artist-credit":[{"artist":{"name":"Artist"}}]}
             ]}
@@ -51,7 +53,7 @@ public sealed class MusicBrainzMetadataPluginTests
     [Fact]
     public async Task MusicBrainzRejectsTwoExactRecordings()
     {
-        var provider = new MusicBrainzMetadataPlugin(new StubFetcher("""
+        var provider = new MusicBrainzMetadataPlugin(new StubHttpClient("""
             {"count":2,"recordings":[
               {"id":"0ce981c5-d332-43d9-91d5-9e3d6d1c9411","title":"Song","artist-credit":[{"name":"Artist"}]},
               {"id":"0ce981c5-d332-43d9-91d5-9e3d6d1c9422","title":"Song","artist-credit":[{"name":"Artist"}]}
@@ -70,7 +72,7 @@ public sealed class MusicBrainzMetadataPluginTests
     [InlineData("""{"Creator":"Artist"}""")]
     public async Task SkipsWithoutScannerMetadataAndMakesNoRequest(string query)
     {
-        var fetcher = new StubFetcher("""{"count":0,"recordings":[]}""");
+        var fetcher = new StubHttpClient("""{"count":0,"recordings":[]}""");
 
         var result = await new MusicBrainzMetadataPlugin(fetcher).FetchAsync(
             new OnlineMetadataRequest(query, null, "en"), CancellationToken.None);
@@ -90,8 +92,9 @@ public sealed class MusicBrainzMetadataPluginTests
             assembly.GetCustomAttributes<RequiredPluginAttribute>().Select(attribute => attribute.PluginId));
         Assert.Equal(["skycd.metadata-media-lookup"], ReplacedPluginIds(assembly));
         Assert.Equal("50", Metadata(assembly, "SkyCD.Metadata.Priority"));
-        var capability = Assert.IsType<MusicBrainzMetadataPlugin>(
-            Activator.CreateInstance(Assert.Single(metadata.CapabilityTypes)));
+        var constructor = Assert.Single(typeof(MusicBrainzMetadataPlugin).GetConstructors());
+        Assert.Equal(typeof(IHttpClient), Assert.Single(constructor.GetParameters()).ParameterType);
+        var capability = new MusicBrainzMetadataPlugin(new StubHttpClient());
         Assert.Equal("musicbrainz", capability.SourceId);
         Assert.Contains("musicbrainz.org", capability.KnownHosts);
     }
@@ -99,8 +102,7 @@ public sealed class MusicBrainzMetadataPluginTests
     [Fact]
     public void ExplainsItsMediaMetadataAndNetworkUseInBothLanguages()
     {
-        var plugin = Assert.IsType<MusicBrainzMetadataPlugin>(Activator.CreateInstance(
-            Assert.Single(PluginAssemblyMetadata.Inspect(typeof(MusicBrainzMetadataPlugin).Assembly).CapabilityTypes)));
+        var plugin = new MusicBrainzMetadataPlugin(new StubHttpClient());
 
         Assert.Equal(["musicbrainz"], plugin.Configurations.Select(static page => page.ConfigurationId));
         Assert.Contains("network_use:", plugin.GetTranslations()["en"]);
