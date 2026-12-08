@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -23,8 +24,7 @@ public sealed class MusicBrainzMetadataPluginTests
             """);
         var provider = new MusicBrainzMetadataPlugin(fetcher);
 
-        var result = await provider.FetchAsync(new OnlineMetadataRequest(
-            """{"Identifier":"0ce981c5-d332-43d9-91d5-9e3d6d1c9411"}""", null, "en"), CancellationToken.None);
+        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Identifier":"0ce981c5-d332-43d9-91d5-9e3d6d1c9411"}"""), new Dictionary<string, string>(), CancellationToken.None);
 
         Assert.True(result.Succeeded);
         Assert.Contains("/ws/2/recording/0ce981c5-d332-43d9-91d5-9e3d6d1c9411?inc=artist-credits",
@@ -43,8 +43,7 @@ public sealed class MusicBrainzMetadataPluginTests
             ]}
             """));
 
-        var result = await provider.FetchAsync(new OnlineMetadataRequest(
-            """{"Title":"Song","Creator":"Artist"}""", null, "en"), CancellationToken.None);
+        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""), new Dictionary<string, string>(), CancellationToken.None);
 
         Assert.True(result.Succeeded);
         Assert.Equal("Artist", result.Facts["Artist"]);
@@ -60,8 +59,7 @@ public sealed class MusicBrainzMetadataPluginTests
             ]}
             """));
 
-        var result = await provider.FetchAsync(new OnlineMetadataRequest(
-            """{"Title":"Song","Creator":"Artist"}""", null, "en"), CancellationToken.None);
+        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""), new Dictionary<string, string>(), CancellationToken.None);
 
         Assert.False(result.Succeeded);
     }
@@ -74,8 +72,8 @@ public sealed class MusicBrainzMetadataPluginTests
     {
         var fetcher = new StubHttpClient("""{"count":0,"recordings":[]}""");
 
-        var result = await new MusicBrainzMetadataPlugin(fetcher).FetchAsync(
-            new OnlineMetadataRequest(query, null, "en"), CancellationToken.None);
+        var result = await new MusicBrainzMetadataPlugin(fetcher).GatherAsync(
+            MetadataTarget.Text(query), new Dictionary<string, string>(), CancellationToken.None);
 
         Assert.False(result.Succeeded);
         Assert.Empty(fetcher.Requested);

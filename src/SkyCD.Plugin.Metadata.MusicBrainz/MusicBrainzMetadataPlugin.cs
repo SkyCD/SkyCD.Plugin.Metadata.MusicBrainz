@@ -15,7 +15,7 @@ using SkyCD.SDK.Localization;
 
 namespace SkyCD.Plugin.Metadata.MusicBrainz;
 
-public sealed class MusicBrainzMetadataPlugin : IOnlineMetadataSourceCapability, IPluginConfigurationCapability,
+public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfigurationCapability,
     ILocalizationPluginCapability, ITranslationRegistryConsumer
 {
     private const string Id = "musicbrainz";
@@ -63,15 +63,16 @@ public sealed class MusicBrainzMetadataPlugin : IOnlineMetadataSourceCapability,
             }));
     }
 
-    public async Task<OnlineMetadataResult> FetchAsync(OnlineMetadataRequest request, CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, string> properties,
+        CancellationToken cancellationToken)
     {
         try
         {
-            var query = TaggedMediaQuery.Parse(request.Query);
-            if (query is null) return OnlineMetadataResult.Failure(SourceId, null, "Missing music metadata.");
+            var query = TaggedMediaQuery.Parse(target.Kind == MetadataTargetKind.Text ? target.Value : null);
+            if (query is null) return MetadataGatheringResult.Failure(SourceId, null, "Missing music metadata.");
             var hasId = Guid.TryParseExact(query.Identifier, "D", out var id) && id != Guid.Empty;
             if (!hasId && (string.IsNullOrWhiteSpace(query.Title) || string.IsNullOrWhiteSpace(query.Creator)))
-                return OnlineMetadataResult.Failure(SourceId, null, "Missing recording ID or title and artist.");
+                return MetadataGatheringResult.Failure(SourceId, null, "Missing recording ID or title and artist.");
 
             var url = hasId
                 ? $"https://musicbrainz.org/ws/2/recording/{id:D}?inc=artist-credits&fmt=json"
@@ -87,14 +88,14 @@ public sealed class MusicBrainzMetadataPlugin : IOnlineMetadataSourceCapability,
             var recordings = candidates.Where(row => Guid.TryParse(LookupJson.Text(row, "id"), out _))
                 .DistinctBy(row => LookupJson.Text(row, "id")).Take(2).ToArray();
             if (recordings.Length != 1 || LookupJson.Text(recordings[0], "title") is not { Length: > 0 } title)
-                return OnlineMetadataResult.Failure(SourceId, null, "No unique recording match.");
+                return MetadataGatheringResult.Failure(SourceId, null, "No unique recording match.");
 
             var recording = recordings[0];
             var recordingId = LookupJson.Text(recording, "id")!;
             var artist = Artist(recording);
             var facts = new Dictionary<string, string> { ["Title"] = title, ["MusicBrainzRecordingId"] = recordingId };
             if (!string.IsNullOrWhiteSpace(artist)) facts["Artist"] = artist;
-            return OnlineMetadataResult.Success(SourceId, $"https://musicbrainz.org/recording/{recordingId}", facts);
+            return MetadataGatheringResult.Success(SourceId, $"https://musicbrainz.org/recording/{recordingId}", facts);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -102,7 +103,7 @@ public sealed class MusicBrainzMetadataPlugin : IOnlineMetadataSourceCapability,
         }
         catch (Exception exception)
         {
-            return OnlineMetadataResult.Failure(SourceId, null, exception.GetType().Name);
+            return MetadataGatheringResult.Failure(SourceId, null, exception.GetType().Name);
         }
     }
 
