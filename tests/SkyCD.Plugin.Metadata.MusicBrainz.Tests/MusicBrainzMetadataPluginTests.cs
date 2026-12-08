@@ -23,7 +23,7 @@ public sealed class MusicBrainzMetadataPluginTests
             """);
         var provider = new MusicBrainzMetadataPlugin(fetcher);
 
-        var result = await provider.FetchAsync(new OnlineMetadataRequest(
+        var result = await provider.GatherAsync(new MetadataRequest(
             """{"Identifier":"0ce981c5-d332-43d9-91d5-9e3d6d1c9411"}""", null, "en"), CancellationToken.None);
 
         Assert.True(result.Succeeded);
@@ -43,7 +43,7 @@ public sealed class MusicBrainzMetadataPluginTests
             ]}
             """));
 
-        var result = await provider.FetchAsync(new OnlineMetadataRequest(
+        var result = await provider.GatherAsync(new MetadataRequest(
             """{"Title":"Song","Creator":"Artist"}""", null, "en"), CancellationToken.None);
 
         Assert.True(result.Succeeded);
@@ -60,7 +60,7 @@ public sealed class MusicBrainzMetadataPluginTests
             ]}
             """));
 
-        var result = await provider.FetchAsync(new OnlineMetadataRequest(
+        var result = await provider.GatherAsync(new MetadataRequest(
             """{"Title":"Song","Creator":"Artist"}""", null, "en"), CancellationToken.None);
 
         Assert.False(result.Succeeded);
@@ -74,8 +74,8 @@ public sealed class MusicBrainzMetadataPluginTests
     {
         var fetcher = new StubHttpClient("""{"count":0,"recordings":[]}""");
 
-        var result = await new MusicBrainzMetadataPlugin(fetcher).FetchAsync(
-            new OnlineMetadataRequest(query, null, "en"), CancellationToken.None);
+        var result = await new MusicBrainzMetadataPlugin(fetcher).GatherAsync(
+            new MetadataRequest(query, null, "en"), CancellationToken.None);
 
         Assert.False(result.Succeeded);
         Assert.Empty(fetcher.Requested);
