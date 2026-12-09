@@ -24,14 +24,15 @@ public sealed class MusicBrainzMetadataPluginTests
             """);
         var provider = new MusicBrainzMetadataPlugin(fetcher);
 
-        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Identifier":"0ce981c5-d332-43d9-91d5-9e3d6d1c9411"}"""), new Dictionary<string, string>(), CancellationToken.None);
+        var properties = new Dictionary<string, object>();
+        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Identifier":"0ce981c5-d332-43d9-91d5-9e3d6d1c9411"}"""), properties, CancellationToken.None);
 
         Assert.True(result.Succeeded);
         Assert.Contains("/ws/2/recording/0ce981c5-d332-43d9-91d5-9e3d6d1c9411?inc=artist-credits",
             Assert.Single(fetcher.Requested));
         Assert.Equal(TimeSpan.FromSeconds(1), fetcher.MinimumRequestInterval);
-        Assert.Equal("Song", result.Facts["Title"]);
-        Assert.Equal("0ce981c5-d332-43d9-91d5-9e3d6d1c9411", result.Facts["MusicBrainzRecordingId"]);
+        Assert.Equal("Song", properties["Title"]);
+        Assert.Equal("0ce981c5-d332-43d9-91d5-9e3d6d1c9411", properties["MusicBrainzRecordingId"]);
     }
 
     [Fact]
@@ -43,10 +44,11 @@ public sealed class MusicBrainzMetadataPluginTests
             ]}
             """));
 
-        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""), new Dictionary<string, string>(), CancellationToken.None);
+        var properties = new Dictionary<string, object>();
+        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""), properties, CancellationToken.None);
 
         Assert.True(result.Succeeded);
-        Assert.Equal("Artist", result.Facts["Artist"]);
+        Assert.Equal("Artist", properties["Artist"]);
     }
 
     [Fact]
@@ -59,7 +61,7 @@ public sealed class MusicBrainzMetadataPluginTests
             ]}
             """));
 
-        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""), new Dictionary<string, string>(), CancellationToken.None);
+        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""), new Dictionary<string, object>(), CancellationToken.None);
 
         Assert.False(result.Succeeded);
     }
@@ -76,7 +78,7 @@ public sealed class MusicBrainzMetadataPluginTests
             """));
 
         var result = await provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""),
-            new Dictionary<string, string>(), CancellationToken.None);
+            new Dictionary<string, object>(), CancellationToken.None);
 
         Assert.False(result.Succeeded);
     }
@@ -90,7 +92,7 @@ public sealed class MusicBrainzMetadataPluginTests
         var fetcher = new StubHttpClient("""{"count":0,"recordings":[]}""");
 
         var result = await new MusicBrainzMetadataPlugin(fetcher).GatherAsync(
-            MetadataTarget.Text(query), new Dictionary<string, string>(), CancellationToken.None);
+            MetadataTarget.Text(query), new Dictionary<string, object>(), CancellationToken.None);
 
         Assert.False(result.Succeeded);
         Assert.Empty(fetcher.Requested);

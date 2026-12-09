@@ -64,7 +64,7 @@ public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfig
             }));
     }
 
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, string> properties,
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, object> properties,
         CancellationToken cancellationToken)
     {
         try
@@ -105,9 +105,10 @@ public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfig
             var recording = recordings[0];
             var recordingId = recording.Id!;
             var artist = GetArtist(recording);
-            var facts = new Dictionary<string, string> { ["Title"] = title, ["MusicBrainzRecordingId"] = recordingId };
-            if (!string.IsNullOrWhiteSpace(artist)) facts["Artist"] = artist;
-            return MetadataGatheringResult.Success(SourceId, $"https://musicbrainz.org/recording/{recordingId}", facts);
+            properties["Title"] = title;
+            properties["MusicBrainzRecordingId"] = recordingId;
+            if (!string.IsNullOrWhiteSpace(artist)) properties["Artist"] = artist;
+            return MetadataGatheringResult.Success(SourceId, $"https://musicbrainz.org/recording/{recordingId}");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
