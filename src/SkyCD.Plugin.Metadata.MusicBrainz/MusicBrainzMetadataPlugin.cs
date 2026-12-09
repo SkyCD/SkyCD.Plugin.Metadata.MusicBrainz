@@ -5,9 +5,10 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.MusicBrainz.Configuration;
+using SkyCD.Plugin.Metadata.MusicBrainz.Models;
+using SkyCD.Plugin.Metadata.MusicBrainz.Parsing;
 using SkyCD.Plugin.Metadata.MusicBrainz.Views;
 using SkyCD.Plugin.OnlineMetadata.Models;
-using SkyCD.Plugin.OnlineMetadata.Parsing;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Networking;
@@ -78,21 +79,32 @@ public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfig
                 ? $"https://musicbrainz.org/ws/2/recording/{id:D}?inc=artist-credits&fmt=json"
                 : $"https://musicbrainz.org/ws/2/recording?query={Uri.EscapeDataString(
                     $"recording:{Quoted(query.Title!)} AND artist:{Quoted(query.Creator!)}")}&limit=25&fmt=json";
-            using var json = JsonDocument.Parse(await http.GetStringAsync(new Uri(url), cancellationToken,
-                MinimumRequestInterval).ConfigureAwait(false));
-            var candidates = hasId
-                ? new[] { json.RootElement }.Where(row => Guid.TryParse(LookupJson.Text(row, "id"), out var found) && found == id)
-                : LookupJson.CompleteResults(json.RootElement, "count", "recordings")
-                    .Where(row => LookupJson.Same(LookupJson.Text(row, "title"), query.Title) &&
-                        LookupJson.Same(Artist(row), query.Creator));
-            var recordings = candidates.Where(row => Guid.TryParse(LookupJson.Text(row, "id"), out _))
-                .DistinctBy(row => LookupJson.Text(row, "id")).Take(2).ToArray();
-            if (recordings.Length != 1 || LookupJson.Text(recordings[0], "title") is not { Length: > 0 } title)
+            var json = await http.GetStringAsync(new Uri(url), cancellationToken,
+                MinimumRequestInterval).ConfigureAwait(false);
+            IEnumerable<Recording> candidates;
+            if (hasId)
+            {
+                var recordingById = JsonSerializer.Deserialize<Recording>(json);
+                candidates = recordingById is not null && Guid.TryParse(recordingById.Id, out var found) &&
+                    found == id ? [recordingById] : [];
+            }
+            else
+            {
+                var response = JsonSerializer.Deserialize<RecordingSearchResponse>(json);
+                candidates = response?.Recordings is { } rows && response.Count == rows.Length
+                    ? rows.OfType<Recording>().Where(row => LookupText.Same(row.Title, query.Title) &&
+                        LookupText.Same(GetArtist(row), query.Creator))
+                    : [];
+            }
+
+            var recordings = candidates.Where(row => Guid.TryParse(row.Id, out _))
+                .DistinctBy(row => row.Id).Take(2).ToArray();
+            if (recordings.Length != 1 || recordings[0].Title is not { Length: > 0 } title)
                 return MetadataGatheringResult.Failure(SourceId, null, "No unique recording match.");
 
             var recording = recordings[0];
-            var recordingId = LookupJson.Text(recording, "id")!;
-            var artist = Artist(recording);
+            var recordingId = recording.Id!;
+            var artist = GetArtist(recording);
             var facts = new Dictionary<string, string> { ["Title"] = title, ["MusicBrainzRecordingId"] = recordingId };
             if (!string.IsNullOrWhiteSpace(artist)) facts["Artist"] = artist;
             return MetadataGatheringResult.Success(SourceId, $"https://musicbrainz.org/recording/{recordingId}", facts);
@@ -110,15 +122,8 @@ public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfig
     private static string Quoted(string value) =>
         "\"" + value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
 
-    private static string? Artist(JsonElement recording) =>
-        recording.ValueKind == JsonValueKind.Object && recording.TryGetProperty("artist-credit", out var credits) &&
-        credits.ValueKind == JsonValueKind.Array
-            ? string.Concat(credits.EnumerateArray().Select(credit =>
-                CreditName(credit) + LookupJson.Text(credit, "joinphrase"))).Trim()
-            : null;
-
-    private static string? CreditName(JsonElement credit) => LookupJson.Text(credit, "name") ??
-        (credit.ValueKind == JsonValueKind.Object && credit.TryGetProperty("artist", out var artist)
-            ? LookupJson.Text(artist, "name")
-            : null);
+    private static string? GetArtist(Recording recording) => recording.ArtistCredits is { } credits
+        ? string.Concat(credits.OfType<ArtistCredit>().Select(credit =>
+            (credit.Name ?? credit.Artist?.Name) + credit.JoinPhrase)).Trim()
+        : null;
 }
