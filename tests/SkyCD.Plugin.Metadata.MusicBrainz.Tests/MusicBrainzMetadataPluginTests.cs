@@ -65,6 +65,23 @@ public sealed class MusicBrainzMetadataPluginTests
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData("\"count\":2,")]
+    public async Task MusicBrainzRejectsSearchWithoutACompleteCount(string countProperty)
+    {
+        var provider = new MusicBrainzMetadataPlugin(new StubHttpClient($$"""
+            { {{countProperty}} "recordings":[
+              {"id":"0ce981c5-d332-43d9-91d5-9e3d6d1c9411","title":"Song","artist-credit":[{"name":"Artist"}]}
+            ]}
+            """));
+
+        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""),
+            new Dictionary<string, string>(), CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+    }
+
+    [Theory]
     [InlineData("null")]
     [InlineData("""{"Title":"Song"}""")]
     [InlineData("""{"Creator":"Artist"}""")]
