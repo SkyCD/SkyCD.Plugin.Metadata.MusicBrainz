@@ -69,9 +69,8 @@ public sealed class SettingsCatalogTests
 
     internal static EmbeddedTranslationCatalog RegisteredCatalog()
     {
-        var plugin = new MusicBrainzMetadataPlugin(new StubHttpClient());
         var registry = new RecordingRegistry();
-        plugin.InitializeTranslationRegistry(registry);
+        _ = new MusicBrainzMetadataPlugin(new StubHttpClient(), registry: registry);
         return Assert.IsType<EmbeddedTranslationCatalog>(registry.Registered);
     }
 
