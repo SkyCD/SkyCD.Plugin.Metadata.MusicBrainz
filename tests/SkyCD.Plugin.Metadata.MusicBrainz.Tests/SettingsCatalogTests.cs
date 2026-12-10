@@ -40,17 +40,6 @@ public sealed class SettingsCatalogTests
     }
 
     [Fact]
-    public void CatalogsMatchTheEmbeddedDocuments()
-    {
-        var catalogs = RegisteredCatalog();
-        var translations = new MusicBrainzMetadataPlugin(new StubHttpClient()).GetTranslations();
-
-        Assert.Equivalent(new[] { "en", "lt" }, translations.Keys);
-        Assert.Equal(catalogs.GetCatalog("en"), translations["en"]);
-        Assert.Equal(catalogs.GetCatalog("lt"), translations["lt"]);
-    }
-
-    [Fact]
     public void CatalogsParseToIdenticalFlatKeySets()
     {
         var catalogs = RegisteredCatalog();
@@ -78,11 +67,10 @@ public sealed class SettingsCatalogTests
         }
     }
 
-    private static EmbeddedTranslationCatalog RegisteredCatalog()
+    internal static EmbeddedTranslationCatalog RegisteredCatalog()
     {
-        var plugin = new MusicBrainzMetadataPlugin(new StubHttpClient());
         var registry = new RecordingRegistry();
-        plugin.InitializeTranslationRegistry(registry);
+        _ = new MusicBrainzMetadataPlugin(new StubHttpClient(), registry: registry);
         return Assert.IsType<EmbeddedTranslationCatalog>(registry.Registered);
     }
 
