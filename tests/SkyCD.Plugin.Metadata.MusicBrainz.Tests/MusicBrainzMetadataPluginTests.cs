@@ -1,3 +1,4 @@
+using SkyCD.Plugin.Metadata.MusicBrainz.Exceptions;
 using System.Collections.Generic;
 using System;
 using System.Linq;
@@ -27,7 +28,7 @@ public sealed class MusicBrainzMetadataPluginTests
         var properties = new Dictionary<string, object>();
         var result = await provider.GatherAsync(MetadataTarget.Text("""{"Identifier":"0ce981c5-d332-43d9-91d5-9e3d6d1c9411"}"""), properties, CancellationToken.None);
 
-        Assert.True(result.Succeeded);
+        Assert.False(result.Skipped);
         Assert.Contains("/ws/2/recording/0ce981c5-d332-43d9-91d5-9e3d6d1c9411?inc=artist-credits",
             Assert.Single(fetcher.Requested));
         Assert.Equal(TimeSpan.FromSeconds(1), fetcher.MinimumRequestInterval);
@@ -47,7 +48,7 @@ public sealed class MusicBrainzMetadataPluginTests
         var properties = new Dictionary<string, object>();
         var result = await provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""), properties, CancellationToken.None);
 
-        Assert.True(result.Succeeded);
+        Assert.False(result.Skipped);
         Assert.Equal("Artist", properties["Artist"]);
     }
 
@@ -61,9 +62,8 @@ public sealed class MusicBrainzMetadataPluginTests
             ]}
             """));
 
-        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""), new Dictionary<string, object>(), CancellationToken.None);
-
-        Assert.False(result.Succeeded);
+        var result = await Assert.ThrowsAsync<NoUniqueRecordingMatchException>(() =>
+            provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""), new Dictionary<string, object>(), CancellationToken.None));
     }
 
     [Theory]
@@ -77,10 +77,9 @@ public sealed class MusicBrainzMetadataPluginTests
             ]}
             """));
 
-        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""),
-            new Dictionary<string, object>(), CancellationToken.None);
-
-        Assert.False(result.Succeeded);
+        var result = await Assert.ThrowsAsync<NoUniqueRecordingMatchException>(() =>
+            provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""),
+            new Dictionary<string, object>(), CancellationToken.None));
     }
 
     [Theory]
@@ -91,10 +90,9 @@ public sealed class MusicBrainzMetadataPluginTests
     {
         var fetcher = new StubHttpClient("""{"count":0,"recordings":[]}""");
 
-        var result = await new MusicBrainzMetadataPlugin(fetcher).GatherAsync(
-            MetadataTarget.Text(query), new Dictionary<string, object>(), CancellationToken.None);
-
-        Assert.False(result.Succeeded);
+        var result = await Assert.ThrowsAnyAsync<MetadataLookupException>(() =>
+            new MusicBrainzMetadataPlugin(fetcher).GatherAsync(
+            MetadataTarget.Text(query), new Dictionary<string, object>(), CancellationToken.None));
         Assert.Empty(fetcher.Requested);
     }
 

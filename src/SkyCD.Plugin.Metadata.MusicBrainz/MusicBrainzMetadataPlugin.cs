@@ -1,3 +1,4 @@
+using SkyCD.Plugin.Metadata.MusicBrainz.Exceptions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -62,18 +63,21 @@ public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfig
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, object> properties,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        string? sourceUrl = null;
         try
         {
             var query = TaggedMediaQuery.Parse(target.Kind == MetadataTargetKind.Text ? target.Value : null);
-            if (query is null) return MetadataGatheringResult.Failure(SourceId, null, "Missing music metadata.");
+            if (query is null) throw new MissingMusicMetadataException();
             var hasId = Guid.TryParseExact(query.Identifier, "D", out var id) && id != Guid.Empty;
             if (!hasId && (string.IsNullOrWhiteSpace(query.Title) || string.IsNullOrWhiteSpace(query.Creator)))
-                return MetadataGatheringResult.Failure(SourceId, null, "Missing recording ID or title and artist.");
+                throw new MissingRecordingIdentityException();
 
             var url = hasId
                 ? $"https://musicbrainz.org/ws/2/recording/{id:D}?inc=artist-credits&fmt=json"
                 : $"https://musicbrainz.org/ws/2/recording?query={Uri.EscapeDataString(
                     $"recording:{Quoted(query.Title!)} AND artist:{Quoted(query.Creator!)}")}&limit=25&fmt=json";
+            sourceUrl = url;
             var json = await http.GetStringAsync(new Uri(url), cancellationToken,
                 MinimumRequestInterval).ConfigureAwait(false);
             IEnumerable<Recording> candidates;
@@ -95,7 +99,7 @@ public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfig
             var recordings = candidates.Where(row => Guid.TryParse(row.Id, out _))
                 .DistinctBy(row => row.Id).Take(2).ToArray();
             if (recordings.Length != 1 || recordings[0].Title is not { Length: > 0 } title)
-                return MetadataGatheringResult.Failure(SourceId, null, "No unique recording match.");
+                throw new NoUniqueRecordingMatchException(sourceUrl);
 
             var recording = recordings[0];
             var recordingId = recording.Id!;
@@ -109,9 +113,9 @@ public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfig
         {
             throw;
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not MetadataLookupException)
         {
-            return MetadataGatheringResult.Failure(SourceId, null, exception.GetType().Name);
+            throw new LookupRequestFailedException(sourceUrl, exception);
         }
     }
 
