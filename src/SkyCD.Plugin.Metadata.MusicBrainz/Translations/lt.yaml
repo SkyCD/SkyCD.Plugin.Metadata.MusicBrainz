@@ -5,3 +5,14 @@ window:
     required_metadata: Paieškai reikia garso papildinio užfiksuoto „MusicBrainz“ įrašo ID arba kūrinio pavadinimo ir atlikėjo. Elementai, nuskaityti be šių metaduomenų, praleidžiami ir užklausa nesiunčiama.
     network_use: Iš šio kompiuterio išsiunčiamas tik įrašo ID arba kūrinio pavadinimas ir atlikėjas, ir tik į musicbrainz.org. Užklausų dažnis ribojamas iki vienos per sekundę, o duomenys nesiunčiami tol, kol aprašymo generavimas nepaprašo internetinių metaduomenų.
     dependency: Turi būti įdiegtas ir įjungtas garso metaduomenų papildinys. „SkyCD“ laiko šį papildinį išjungtą, kol garso papildinio nėra arba jis išjungtas, todėl „MusicBrainz“ visada veikia po to, kai nuskaityti garso metaduomenys.
+
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        music_brainz:
+          exceptions:
+            lookup_request_failed_exception: "Šaltiniui nepavyko atlikti metaduomenų paieškos."
+            missing_music_metadata_exception: "Trūksta muzikos metaduomenų."
+            missing_recording_identity_exception: "Trūksta įrašo ID arba pavadinimo ir atlikėjo."
+            no_unique_recording_match_exception: "Nerastas vienintelis atitinkantis muzikos įrašas."
