@@ -1,3 +1,4 @@
+using SkyCD.SDK.Properties;
 using SkyCD.SDK.Services;
 using SkyCD.Plugin.Metadata.MusicBrainz.Exceptions;
 using System;
@@ -65,14 +66,22 @@ public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfig
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        string? ReadProperty(string key) =>
+            properties.TryGetValue(key, out var value) && value is string text && !string.IsNullOrWhiteSpace(text)
+                ? text.Trim()
+                : null;
+
         string? sourceUrl = null;
         try
         {
-            var query = TaggedMediaQuery.Parse(target.Kind == MetadataTargetKind.Text ? target.Value : null);
-            if (query is null) throw new MissingMusicMetadataException();
+            var mimeType = ReadProperty(KnownPropertyKeys.MimeType);
+            var structured = mimeType?.StartsWith("audio/", StringComparison.OrdinalIgnoreCase) == true;
+            if (!structured) return MetadataGatheringResult.Skip(SourceId);
+            var query = new TaggedMediaQuery(ReadProperty("MusicBrainzRecordingId"), ReadProperty(KnownPropertyKeys.Title),
+                ReadProperty(KnownPropertyKeys.Artist));
             var hasId = Guid.TryParseExact(query.Identifier, "D", out var id) && id != Guid.Empty;
-            if (!hasId && (string.IsNullOrWhiteSpace(query.Title) || string.IsNullOrWhiteSpace(query.Creator)))
-                throw new MissingRecordingIdentityException();
+            if (!hasId && (query.Title is not { Length: > 0 and <= 512 } || query.Creator is not { Length: > 0 and <= 512 }))
+                return MetadataGatheringResult.Skip(SourceId);
 
             var url = hasId
                 ? $"https://musicbrainz.org/ws/2/recording/{id:D}?inc=artist-credits&fmt=json"

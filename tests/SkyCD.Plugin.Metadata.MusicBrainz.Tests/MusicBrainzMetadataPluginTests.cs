@@ -26,8 +26,8 @@ public sealed class MusicBrainzMetadataPluginTests
             """);
         var provider = new MusicBrainzMetadataPlugin(fetcher);
 
-        var properties = new Dictionary<string, object>();
-        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Identifier":"0ce981c5-d332-43d9-91d5-9e3d6d1c9411"}"""), properties, CancellationToken.None);
+        var properties = AudioProperties(recordingId: "0ce981c5-d332-43d9-91d5-9e3d6d1c9411");
+        var result = await provider.GatherAsync(MetadataTarget.Text("fixture"), properties, CancellationToken.None);
 
         Assert.False(result.Skipped);
         Assert.Contains("/ws/2/recording/0ce981c5-d332-43d9-91d5-9e3d6d1c9411?inc=artist-credits",
@@ -46,8 +46,8 @@ public sealed class MusicBrainzMetadataPluginTests
             ]}
             """));
 
-        var properties = new Dictionary<string, object>();
-        var result = await provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""), properties, CancellationToken.None);
+        var properties = AudioProperties("Song", "Artist");
+        var result = await provider.GatherAsync(MetadataTarget.Text("fixture"), properties, CancellationToken.None);
 
         Assert.False(result.Skipped);
         Assert.Equal("Artist", properties["Artist"]);
@@ -64,7 +64,7 @@ public sealed class MusicBrainzMetadataPluginTests
             """));
 
         var result = await Assert.ThrowsAsync<NoUniqueRecordingMatchException>(() =>
-            provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""), new Dictionary<string, object>(), CancellationToken.None));
+            provider.GatherAsync(MetadataTarget.Text("fixture"), AudioProperties("Song", "Artist"), CancellationToken.None));
     }
 
     [Theory]
@@ -79,22 +79,42 @@ public sealed class MusicBrainzMetadataPluginTests
             """));
 
         var result = await Assert.ThrowsAsync<NoUniqueRecordingMatchException>(() =>
-            provider.GatherAsync(MetadataTarget.Text("""{"Title":"Song","Creator":"Artist"}"""),
-            new Dictionary<string, object>(), CancellationToken.None));
+            provider.GatherAsync(MetadataTarget.Text("fixture"),
+            AudioProperties("Song", "Artist"), CancellationToken.None));
     }
 
     [Theory]
-    [InlineData("null")]
-    [InlineData("""{"Title":"Song"}""")]
-    [InlineData("""{"Creator":"Artist"}""")]
-    public async Task SkipsWithoutScannerMetadataAndMakesNoRequest(string query)
+    [InlineData("Song", null)]
+    [InlineData(null, "Artist")]
+    public async Task SkipsWithoutScannerMetadataAndMakesNoRequest(string? title, string? artist)
     {
         var fetcher = new StubHttpClient("""{"count":0,"recordings":[]}""");
+        var result = await new MusicBrainzMetadataPlugin(fetcher).GatherAsync(
+            MetadataTarget.Text("fixture"), AudioProperties(title, artist), CancellationToken.None);
 
-        var result = await Assert.ThrowsAnyAsync<MetadataLookupException>(() =>
-            new MusicBrainzMetadataPlugin(fetcher).GatherAsync(
-            MetadataTarget.Text(query), new Dictionary<string, object>(), CancellationToken.None));
+        Assert.True(result.Skipped);
         Assert.Empty(fetcher.Requested);
+    }
+
+    [Theory]
+    [InlineData("audio/flac", true)]
+    [InlineData("application/pdf", false)]
+    public async Task CatalogLookupUsesTheRecordingIdOnlyForAudio(string mimeType, bool shouldMatch)
+    {
+        var client = new StubHttpClient("""
+            {"id":"0ce981c5-d332-43d9-91d5-9e3d6d1c9411","title":"Song","artist-credit":[{"name":"Artist"}]}
+            """);
+        var plugin = new MusicBrainzMetadataPlugin(client);
+        var properties = new Dictionary<string, object>
+        {
+            ["mimetype"] = mimeType,
+            ["MusicBrainzRecordingId"] = "0ce981c5-d332-43d9-91d5-9e3d6d1c9411"
+        };
+
+        var result = await plugin.GatherAsync(MetadataTarget.Text("Unused filename"), properties, CancellationToken.None);
+
+        Assert.Equal(!shouldMatch, result.Skipped);
+        Assert.Equal(shouldMatch ? 1 : 0, client.Requested.Count);
     }
 
     [Fact]
@@ -126,6 +146,16 @@ public sealed class MusicBrainzMetadataPluginTests
         Assert.Contains("network_use:", catalog.GetCatalog("en"));
         Assert.Contains("network_use:", catalog.GetCatalog("lt"));
 
+    }
+
+    private static Dictionary<string, object> AudioProperties(string? title = null, string? artist = null,
+        string? recordingId = null)
+    {
+        var properties = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase) { ["mimetype"] = "audio/flac" };
+        if (title is not null) properties["Title"] = title;
+        if (artist is not null) properties["Artist"] = artist;
+        if (recordingId is not null) properties["MusicBrainzRecordingId"] = recordingId;
+        return properties;
     }
 
     private static string? Metadata(Assembly assembly, string key) =>
