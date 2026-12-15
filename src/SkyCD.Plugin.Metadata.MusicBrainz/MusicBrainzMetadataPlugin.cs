@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.Plugin.Metadata.MusicBrainz.Exceptions;
 using System;
 using System.Collections.Generic;
@@ -23,7 +24,7 @@ public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfig
     private static readonly TimeSpan MinimumRequestInterval = TimeSpan.FromSeconds(1);
     private readonly IHttpClient http;
 
-    public MusicBrainzMetadataPlugin(IHttpClient http, ITranslationRegistry? registry = null)
+    public MusicBrainzMetadataPlugin(IHttpClient http, ITranslationService? registry = null)
     {
         this.http = http ?? throw new ArgumentNullException(nameof(http));
         registry?.RegisterCatalog(Catalogs);
