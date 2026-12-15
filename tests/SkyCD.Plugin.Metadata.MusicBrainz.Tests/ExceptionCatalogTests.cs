@@ -13,7 +13,7 @@ public sealed class ExceptionCatalogTests
     public void RegistersAllTypedLookupFailures(string culture)
     {
         Assert.Single(typeof(MusicBrainzMetadataPlugin).GetConstructors());
-        var registry = new RecordingTranslationRegistry();
+        var registry = new RecordingTranslationService();
         _ = new MusicBrainzMetadataPlugin(new StubHttpClient(), registry);
 
         var catalog = Assert.IsType<EmbeddedTranslationCatalog>(registry.Catalog);
