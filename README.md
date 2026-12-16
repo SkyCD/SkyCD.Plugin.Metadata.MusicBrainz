@@ -50,7 +50,3 @@ The plugin adds an **Options → Plugins → MusicBrainz Music Lookup** page. It
 - Development setup: the current .NET SDK; check out [SkyCD](https://github.com/SkyCD/SkyCD) at `main` under `.host/SkyCD` (or point the MSBuild property `SkyCDHostRoot` at that checkout); restore requires access to the SkyCD GitHub Packages feed.
 - Build and test (this repository has no solution file): `dotnet build src/SkyCD.Plugin.Metadata.MusicBrainz -c Release` and `dotnet test tests/SkyCD.Plugin.Metadata.MusicBrainz.Tests -c Release --no-build`.
 - Releases: after a version bump merges, tag the commit with the package version prefixed by `v`; GitHub Actions builds the package, publishes it to GitHub Packages, attaches it to the GitHub Release, and regenerates the marketplace manifest and NuGet registration feed from the published releases.
-
-## License
-
-[ISC](LICENSE).
