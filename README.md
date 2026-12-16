@@ -6,7 +6,7 @@
 
 # MusicBrainz Music Lookup
 
-When SkyCD scans a folder of music files, this plugin asks MusicBrainz — the open, community-maintained music database — which recording each track actually is. When a track matches uniquely, your catalog entry gets the confirmed title, the artist credit, and a MusicBrainz recording ID you can click through to musicbrainz.org. Tracks whose tags are too thin to identify (no recording ID, or no title and artist) are simply skipped, and SkyCD never sends more than one request per second.
+When SkyCD scans a folder of music files, this plugin asks MusicBrainz, the open, community-maintained music database, which recording each track actually is. When a track matches uniquely, your catalog entry gets the confirmed title, the artist credit, and a MusicBrainz recording ID you can click through to musicbrainz.org. Tracks whose tags are too thin to identify (no recording ID, or no title and artist) are simply skipped, and SkyCD never sends more than one request per second.
 
 ## Requirements
 
@@ -31,7 +31,7 @@ The plugin also ships through the [marketplace manifest](https://skycd.github.io
 
 ## Usage
 
-1. Make sure the Audio metadata plugin is installed and enabled, then scan a folder of music files — for example a directory of MP3/FLAC rips.
+1. Make sure the Audio metadata plugin is installed and enabled, then scan a folder of music files, for example a directory of MP3/FLAC rips.
 2. Run a description pass (SkyCD's online metadata gathering) so plugins are asked to enrich the scanned entries.
 3. For every audio file with a MusicBrainz recording ID, or with both title and artist, the plugin queries musicbrainz.org. Example: a file tagged `Title = Bohemian Rhapsody`, `Artist = Queen` produces a recording search; a file already carrying a recording ID is looked up directly.
 4. When exactly one recording matches, the catalog entry is updated with the canonical `Title`, the `Artist` credit, and the `MusicBrainzRecordingId`, and the gather result links to `https://musicbrainz.org/recording/<id>`.
@@ -41,7 +41,7 @@ The plugin also ships through the [marketplace manifest](https://skycd.github.io
 
 ## Configuration
 
-The plugin adds an **Options → Plugins → MusicBrainz Music Lookup** page. It has no adjustable settings — it explains which media the plugin applies to, which metadata a lookup needs, what data is sent over the network, the one-request-per-second limit, and the Audio plugin dependency.
+The plugin adds an **Options → Plugins → MusicBrainz Music Lookup** page. It has no adjustable settings. It explains which media the plugin applies to, which metadata a lookup needs, what data is sent over the network, the one-request-per-second limit, and the Audio plugin dependency.
 
 ## Contributing
 
