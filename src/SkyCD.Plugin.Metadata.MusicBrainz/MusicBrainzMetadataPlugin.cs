@@ -11,7 +11,6 @@ using SkyCD.Plugin.Metadata.MusicBrainz.Configuration;
 using SkyCD.Plugin.Metadata.MusicBrainz.Models;
 using SkyCD.Plugin.Metadata.MusicBrainz.Parsing;
 using SkyCD.Plugin.Metadata.MusicBrainz.Views;
-using SkyCD.Plugin.OnlineMetadata.Models;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Networking;
