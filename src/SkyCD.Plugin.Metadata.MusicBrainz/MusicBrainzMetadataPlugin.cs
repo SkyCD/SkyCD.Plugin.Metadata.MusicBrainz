@@ -13,7 +13,6 @@ using SkyCD.Plugin.Metadata.MusicBrainz.Parsing;
 using SkyCD.Plugin.Metadata.MusicBrainz.Views;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Localization;
 
 namespace SkyCD.Plugin.Metadata.MusicBrainz;
@@ -22,9 +21,9 @@ public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfig
 {
     private const string Id = "musicbrainz";
     private static readonly TimeSpan MinimumRequestInterval = TimeSpan.FromSeconds(1);
-    private readonly IHttpClient http;
+    private readonly IHttpClientService http;
 
-    public MusicBrainzMetadataPlugin(IHttpClient http, ITranslationService? registry = null, IUserInterfaceService? userInterface = null)
+    public MusicBrainzMetadataPlugin(IHttpClientService http, ITranslationService? registry = null, IUserInterfaceService? userInterface = null)
     {
         this.http = http ?? throw new ArgumentNullException(nameof(http));
         registry?.RegisterCatalog(Catalogs);

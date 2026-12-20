@@ -4,11 +4,11 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Networking;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Metadata.MusicBrainz.Tests;
 
-internal sealed class StubHttpClient(string body = "{}") : IHttpClient
+internal sealed class StubHttpClient(string body = "{}") : IHttpClientService
 {
     public List<string> Requested { get; } = [];
 
