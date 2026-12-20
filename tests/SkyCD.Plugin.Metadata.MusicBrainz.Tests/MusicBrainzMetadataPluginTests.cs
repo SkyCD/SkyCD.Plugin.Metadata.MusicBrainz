@@ -26,7 +26,7 @@ public sealed class MusicBrainzMetadataPluginTests
         var provider = new MusicBrainzMetadataPlugin(fetcher);
 
         var properties = AudioProperties(recordingId: "0ce981c5-d332-43d9-91d5-9e3d6d1c9411");
-        var result = await provider.GatherAsync(new MetadataGatheringInput { Query = "fixture" }, properties, CancellationToken.None);
+        var result = await provider.GatherAsync(new MetadataGatheringInput(), properties, CancellationToken.None);
 
         Assert.False(result.Skipped);
         Assert.Contains("/ws/2/recording/0ce981c5-d332-43d9-91d5-9e3d6d1c9411?inc=artist-credits",
@@ -46,7 +46,7 @@ public sealed class MusicBrainzMetadataPluginTests
             """));
 
         var properties = AudioProperties("Song", "Artist");
-        var result = await provider.GatherAsync(new MetadataGatheringInput { Query = "fixture" }, properties, CancellationToken.None);
+        var result = await provider.GatherAsync(new MetadataGatheringInput(), properties, CancellationToken.None);
 
         Assert.False(result.Skipped);
         Assert.Equal("Artist", properties["Artist"]);
@@ -63,7 +63,7 @@ public sealed class MusicBrainzMetadataPluginTests
             """));
 
         var result = await Assert.ThrowsAsync<NoUniqueRecordingMatchException>(() =>
-            provider.GatherAsync(new MetadataGatheringInput { Query = "fixture" }, AudioProperties("Song", "Artist"), CancellationToken.None));
+            provider.GatherAsync(new MetadataGatheringInput(), AudioProperties("Song", "Artist"), CancellationToken.None));
     }
 
     [Theory]
@@ -78,7 +78,7 @@ public sealed class MusicBrainzMetadataPluginTests
             """));
 
         var result = await Assert.ThrowsAsync<NoUniqueRecordingMatchException>(() =>
-            provider.GatherAsync(new MetadataGatheringInput { Query = "fixture" },
+            provider.GatherAsync(new MetadataGatheringInput(),
             AudioProperties("Song", "Artist"), CancellationToken.None));
     }
 
@@ -89,7 +89,7 @@ public sealed class MusicBrainzMetadataPluginTests
     {
         var fetcher = new StubHttpClient("""{"count":0,"recordings":[]}""");
         var result = await new MusicBrainzMetadataPlugin(fetcher).GatherAsync(
-            new MetadataGatheringInput { Query = "fixture" }, AudioProperties(title, artist), CancellationToken.None);
+            new MetadataGatheringInput(), AudioProperties(title, artist), CancellationToken.None);
 
         Assert.True(result.Skipped);
         Assert.Empty(fetcher.Requested);
@@ -110,7 +110,7 @@ public sealed class MusicBrainzMetadataPluginTests
             ["MusicBrainzRecordingId"] = "0ce981c5-d332-43d9-91d5-9e3d6d1c9411"
         };
 
-        var result = await plugin.GatherAsync(new MetadataGatheringInput { Query = "Unused filename" }, properties, CancellationToken.None);
+        var result = await plugin.GatherAsync(new MetadataGatheringInput(), properties, CancellationToken.None);
 
         Assert.Equal(!shouldMatch, result.Skipped);
         Assert.Equal(shouldMatch ? 1 : 0, client.Requested.Count);
