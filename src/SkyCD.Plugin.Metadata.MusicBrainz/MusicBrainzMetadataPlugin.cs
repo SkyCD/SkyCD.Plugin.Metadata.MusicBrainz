@@ -38,7 +38,7 @@ public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfig
     private static readonly EmbeddedTranslationCatalog Catalogs =
         new(typeof(MusicBrainzMetadataPlugin).Assembly, "SkyCD.Plugin.Metadata.MusicBrainz.Translations.");
 
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target, IDictionary<string, object> properties,
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataGatheringInput input, IDictionary<string, object> properties,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
