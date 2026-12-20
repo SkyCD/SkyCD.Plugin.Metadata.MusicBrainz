@@ -129,7 +129,7 @@ public sealed class MusicBrainzMetadataPluginTests
         Assert.Equal(["skycd.metadata-media-lookup"], ReplacedPluginIds(assembly));
         Assert.Equal("50", Metadata(assembly, "SkyCD.Metadata.Priority"));
         var constructor = Assert.Single(typeof(MusicBrainzMetadataPlugin).GetConstructors());
-        Assert.Equal([typeof(IHttpClient), typeof(ITranslationService)],
+        Assert.Equal([typeof(IHttpClient), typeof(ITranslationService), typeof(IUserInterfaceService)],
             constructor.GetParameters().Select(parameter => parameter.ParameterType));
         var capability = new MusicBrainzMetadataPlugin(new StubHttpClient());
         Assert.Equal("musicbrainz", capability.SourceId);
@@ -141,7 +141,7 @@ public sealed class MusicBrainzMetadataPluginTests
     {
         var plugin = new MusicBrainzMetadataPlugin(new StubHttpClient());
 
-        Assert.Equal(["musicbrainz"], plugin.Configurations.Select(static page => page.ConfigurationId));
+        Assert.Equal(["musicbrainz"], plugin.ConfigurationPages.Keys);
         var catalog = SettingsCatalogTests.RegisteredCatalog();
         Assert.Contains("network_use:", catalog.GetCatalog("en"));
         Assert.Contains("network_use:", catalog.GetCatalog("lt"));
