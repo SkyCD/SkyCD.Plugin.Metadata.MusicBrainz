@@ -1,5 +1,7 @@
-using SkyCD.SDK.Properties;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Database.Catalog.Properties;
+using SkyCD.SDK.Localization;
+using SkyCD.SDK.Networking;
+using SkyCD.SDK.UI;
 using SkyCD.Plugin.Metadata.MusicBrainz.Exceptions;
 using System;
 using System.Collections.Generic;
@@ -11,13 +13,12 @@ using SkyCD.Plugin.Metadata.MusicBrainz.Configuration;
 using SkyCD.Plugin.Metadata.MusicBrainz.Models;
 using SkyCD.Plugin.Metadata.MusicBrainz.Parsing;
 using SkyCD.Plugin.Metadata.MusicBrainz.Views;
-using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Localization;
+using SkyCD.SDK.UI.Configuration;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 
 namespace SkyCD.Plugin.Metadata.MusicBrainz;
 
-public sealed class MusicBrainzMetadataPlugin : IMetadataGatherer, IPluginConfigurationCapability
+public sealed class MusicBrainzMetadataPlugin : IMetadataGathererCapability, IPluginConfigurationCapability
 {
     private const string Id = "musicbrainz";
     private static readonly TimeSpan MinimumRequestInterval = TimeSpan.FromSeconds(1);

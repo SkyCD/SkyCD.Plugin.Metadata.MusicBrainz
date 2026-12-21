@@ -1,8 +1,8 @@
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.MusicBrainz.Views;
-using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.UI.Configuration;
+using SkyCD.SDK.UI;
 
 namespace SkyCD.Plugin.Metadata.MusicBrainz.Configuration;
 
